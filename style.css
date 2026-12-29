@@ -18,7 +18,6 @@
   --muted:      #6d4c66;
   --line:       rgba(55, 25, 49, 0.16);
   --soft:       rgba(55, 25, 49, 0.06);
-  --input:      #fffaf4;
   --radius:     18px;
   --container:  1200px;
   --shadow:     0 24px 64px rgba(55, 25, 49, 0.13);
@@ -39,7 +38,6 @@
   --muted:      #dcc3cd;
   --line:       rgba(255, 243, 229, 0.16);
   --soft:       rgba(255, 243, 229, 0.08);
-  --input:      rgba(36, 14, 32, 0.6);
   --shadow:     0 24px 64px rgba(20, 5, 17, 0.45);
 }
 
@@ -649,7 +647,6 @@ img { max-width: 100%; }
   border-radius: 24px;
   padding: 60px;
   text-align: center;
-  margin-bottom: 48px;
   box-shadow: var(--shadow);
 }
 .contact-cta-card .section-label { margin-bottom: 22px; }
@@ -663,31 +660,6 @@ img { max-width: 100%; }
 .cta-details a, .cta-details div { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 0.88rem; }
 .cta-details a:hover { color: var(--teal); }
 .cta-details span { color: var(--teal); font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; }
-
-.contact-form-wrap {
-  background: var(--card); border: 1px solid var(--card-b);
-  border-radius: var(--radius); padding: 42px;
-  max-width: 700px; margin-inline: auto;
-}
-.contact-form-wrap h3 { font-size: 1.45rem; font-weight: 800; margin-bottom: 24px; }
-.contact-form  { display: grid; gap: 16px; }
-.field-row     { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-.contact-form label { display: grid; gap: 7px; color: var(--text); font-size: 0.83rem; font-weight: 700; }
-.contact-form input, .contact-form textarea {
-  width: 100%; padding: 12px 14px;
-  border: 1px solid var(--line);
-  background: var(--input);
-  color: var(--text); border-radius: 10px;
-  outline: none; resize: vertical;
-  transition: border-color 0.2s, box-shadow 0.2s;
-}
-.contact-form input:focus, .contact-form textarea:focus {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--teal) 10%, transparent);
-}
-.contact-form .btn { justify-self: start; border-width: 0; }
-.form-note  { color: var(--muted); font-size: 0.76rem; margin-top: -4px; }
-.hidden-field { position: absolute !important; width: 1px !important; height: 1px !important; overflow: hidden !important; clip: rect(1px,1px,1px,1px); }
 
 /* ── Form success page ── */
 .form-success {
@@ -810,7 +782,6 @@ img { max-width: 100%; }
   .stop:nth-of-type(n) .stop-card { grid-area: 1 / 2; padding: 20px; }
   .project-preview { border-right: 0; border-bottom: 1px solid var(--card-b); }
   .skills-categories { grid-template-columns: 1fr; }
-  .field-row { grid-template-columns: 1fr; }
   .contact-cta-card { padding: 36px 22px; }
   .cta-details { flex-direction: column; align-items: center; gap: 14px; }
   .hero-visual { min-height: 300px; }

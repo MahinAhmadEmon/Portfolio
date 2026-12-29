@@ -501,38 +501,6 @@
   });
 })();
 
-/* ── Contact Form Local Fallback ── */
-(function () {
-  var form = document.querySelector('.contact-form');
-  if (!form) return;
-  var note = form.querySelector('.form-note');
-  var isLocal = window.location.protocol === 'file:' ||
-    window.location.hostname === 'localhost' ||
-    window.location.hostname === '127.0.0.1' ||
-    window.location.hostname.endsWith('.test') ||
-    window.location.hostname.endsWith('.local');
-  if (!isLocal) {
-    if (note) note.textContent = 'Your message will be submitted securely.';
-    return;
-  }
-  if (note) note.textContent = 'On this local preview, submission opens your email app.';
-
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
-    var data = new FormData(form);
-    var subject = data.get('subject') || 'Portfolio contact';
-    var body = [
-      'Name: ' + (data.get('name') || ''),
-      'Email: ' + (data.get('email') || ''),
-      '',
-      data.get('message') || ''
-    ].join('\n');
-    window.location.href = 'mailto:mahinahmad911@gmail.com?subject=' +
-      encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
-    if (note) note.textContent = 'Your email app should open with this message ready to send.';
-  });
-})();
-
 /* ── Scroll Reveal ── */
 (function () {
   var els = document.querySelectorAll('.reveal');
