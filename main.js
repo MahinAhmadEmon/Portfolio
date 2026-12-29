@@ -226,7 +226,7 @@
   requestAnimationFrame(frame);
 })();
 
-/* ── Skills Book: click, drag, swipe or arrow keys to turn pages ── */
+/* ── Skills Book: scroll, click, drag, swipe or arrow keys to turn pages ── */
 (function () {
   var book = document.querySelector('.book');
   if (!book) return;
@@ -235,10 +235,11 @@
   var label = document.querySelector('.book-label');
   var names = [].concat.apply([], leaves.map(function (l) { return Array.from(l.children); }))
     .concat(book.querySelector('.page-base')).map(function (p) { return p.dataset.name; });
+  var section = document.getElementById('skills'), stage = section.querySelector('.container');
   var LAST = names.length - 1;                              // page 0 is the cover
   var single = window.matchMedia('(max-width: 768px)');     // phones show one page at a time
   var still = window.matchMedia('(prefers-reduced-motion: reduce)');
-  var page = 0, touched = false, running = false, drag = null;
+  var page = 0, running = false, drag = null;
   var turns = leaves.map(function () { return { p: 0, from: 0, to: 0, start: 0 }; });
 
   function flipped() { return Math.ceil(page / 2); }        // leaves lying on the left
@@ -264,9 +265,10 @@
     if (busy) requestAnimationFrame(frame);
   }
 
+  // what the reader sees at each scroll step: single pages on phones, spreads elsewhere
+  function steps() { return single.matches ? names.map(function (_, i) { return i; }) : [0, 1, 3, 5]; }
+
   function show(n) {
-    n = Math.max(0, Math.min(LAST, n));
-    if (!single.matches && n && n % 2 === 0) n -= 1;         // a spread is named by its left page
     page = n;
     var f = flipped(), now = performance.now();
     turns.forEach(function (t, i) {
@@ -280,9 +282,31 @@
     next.disabled = n >= (single.matches ? LAST : LAST - 1);
     if (!running) { running = true; requestAnimationFrame(frame); }
   }
+
+  // scroll distance that the pinned section uses to turn pages (0 when it is not pinned)
+  function range() { return section.offsetHeight - stage.offsetHeight - 200 > 0 ? section.offsetHeight - stage.offsetHeight : 0; }
+
+  // the scroll position decides the page
+  function sync() {
+    var all = steps(), room = range();
+    if (drag) return;
+    if (!room) return;
+    var part = -section.getBoundingClientRect().top / room;
+    var n = all[Math.max(0, Math.min(all.length - 1, Math.floor(part * all.length)))];
+    if (n !== page) show(n);
+  }
+
+  // turning by hand moves the scroll position along, so both always agree
   function turn(dir) {
-    touched = true;
-    show(single.matches || !page ? page + dir : page + dir * 2);
+    var all = steps(), room = range();
+    var i = Math.max(0, Math.min(all.length - 1, all.indexOf(page) + dir));
+    var top = section.getBoundingClientRect().top;
+    var pinned = top <= 0 && -top <= room;
+    if (room) window.scrollTo({
+      top: window.scrollY + top + (i + 0.5) / all.length * room,
+      behavior: pinned ? 'instant' : 'smooth' // while pinned the jump cannot be seen
+    });
+    show(!room || pinned ? all[i] : page);
   }
 
   prev.addEventListener('click', function () { turn(-1); });
@@ -320,18 +344,10 @@
     else show(page);
   });
   book.addEventListener('pointercancel', function () { drag = null; show(page); });
-  single.addEventListener('change', function () { show(page); });
+  window.addEventListener('scroll', sync, { passive: true });
+  window.addEventListener('resize', function () { show(steps().indexOf(page) < 0 ? page - 1 : page); sync(); });
   show(0);
-
-  // open the cover once the reader gets here
-  if ('IntersectionObserver' in window) {
-    var io = new IntersectionObserver(function (entries) {
-      if (!entries[0].isIntersecting) return;
-      io.disconnect();
-      setTimeout(function () { if (!touched && !drag) show(1); }, 700);
-    }, { threshold: 0.6 });
-    io.observe(book.parentNode);
-  } else show(1);
+  sync();
 })();
 
 /* ── Journey: a rocket flies the route between planets as you scroll ── */
