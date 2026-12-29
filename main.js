@@ -9,7 +9,7 @@
   var ctx = canvas.getContext('2d');
   var W, H, particles = [];
   var mouse = { x: null, y: null };
-  var COUNT = 75, DIST = 130, MOUSE_DIST = 160;
+  var COUNT = 75, DIST = 130, MOUSE_DIST = 220, BURST_DIST = 260;
   var TEAL = '56,191,174';
 
   function resize() {
@@ -26,12 +26,28 @@
     this.vx = (Math.random() - 0.5) * 0.45;
     this.vy = (Math.random() - 0.5) * 0.45;
     this.r  = Math.random() * 1.5 + 0.8;
+    this.px = 0; // extra push from the mouse, fades out
+    this.py = 0;
   };
   Particle.prototype.update = function () {
-    this.x += this.vx;
-    this.y += this.vy;
-    if (this.x < 0 || this.x > W) this.vx *= -1;
-    if (this.y < 0 || this.y > H) this.vy *= -1;
+    if (mouse.x !== null) {
+      var dx = mouse.x - this.x, dy = mouse.y - this.y;
+      var d  = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < MOUSE_DIST) {
+        // drawn in from afar, held off up close, so dots circle the cursor instead of piling up
+        var pull = d > 80 ? 0.12 : -0.25;
+        this.px += dx / d * pull;
+        this.py += dy / d * pull;
+      }
+    }
+    this.px *= 0.94;
+    this.py *= 0.94;
+    this.x += this.vx + this.px;
+    this.y += this.vy + this.py;
+    if (this.x < 0) this.vx = Math.abs(this.vx);
+    if (this.x > W) this.vx = -Math.abs(this.vx);
+    if (this.y < 0) this.vy = Math.abs(this.vy);
+    if (this.y > H) this.vy = -Math.abs(this.vy);
   };
 
   function init() {
@@ -47,7 +63,7 @@
       p.update();
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(' + TEAL + ',0.65)';
+      ctx.fillStyle = 'rgba(' + TEAL + ',0.4)';
       ctx.fill();
 
       for (var j = i + 1; j < len; j++) {
@@ -58,7 +74,7 @@
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - d / DIST) * 0.22) + ')';
+          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - d / DIST) * 0.13) + ')';
           ctx.lineWidth = 0.7;
           ctx.stroke();
         }
@@ -71,7 +87,7 @@
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(mouse.x, mouse.y);
-          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - md / MOUSE_DIST) * 0.45) + ')';
+          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - md / MOUSE_DIST) * 0.8) + ')';
           ctx.lineWidth = 0.9;
           ctx.stroke();
         }
@@ -81,8 +97,21 @@
   }
 
   window.addEventListener('resize', function () { resize(); init(); });
-  window.addEventListener('mousemove', function (e) { mouse.x = e.clientX; mouse.y = e.clientY; });
-  window.addEventListener('mouseleave', function () { mouse.x = null; mouse.y = null; });
+  window.addEventListener('pointermove', function (e) {
+    if (e.pointerType === 'mouse') { mouse.x = e.clientX; mouse.y = e.clientY; }
+  });
+  window.addEventListener('pointerdown', function (e) {
+    particles.forEach(function (p) {
+      var dx = p.x - e.clientX, dy = p.y - e.clientY;
+      var d  = Math.sqrt(dx * dx + dy * dy) || 1;
+      if (d < BURST_DIST) {
+        var force = (1 - d / BURST_DIST) * 16;
+        p.px += dx / d * force;
+        p.py += dy / d * force;
+      }
+    });
+  });
+  document.documentElement.addEventListener('mouseleave', function () { mouse.x = null; mouse.y = null; });
 
   resize();
   init();
