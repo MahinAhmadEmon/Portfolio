@@ -133,7 +133,6 @@ img { max-width: 100%; }
   border-color: rgba(255,255,255,0.2);
 }
 .btn-outline:hover { border-color: var(--teal); color: var(--teal); transform: translateY(-2px); }
-.btn-small { padding: 9px 18px; font-size: 0.85rem; }
 .btn-sm-teal {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 9px 18px;
@@ -186,16 +185,44 @@ img { max-width: 100%; }
 .site-nav a.active { color: var(--teal); }
 .nav-toggle  { display: none; margin-left: auto; background: transparent; border: 0; padding: 8px; cursor: pointer; }
 .nav-toggle span { display: block; width: 24px; height: 2px; background: var(--text); margin: 5px 0; border-radius: 2px; transition: 0.2s; }
+/* Light/dark switch: the handle is a paint bucket, --x is its position (0 = light, 1 = dark) */
 .theme-toggle {
-  display: inline-flex; align-items: center; gap: 7px;
+  --x: 0;
+  position: relative; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: space-between;
+  width: 80px; height: 38px; padding: 0 11px;
   border: 1px solid var(--card-b); border-radius: 999px;
-  background: var(--soft); color: var(--text);
-  padding: 8px 12px; cursor: pointer; font-size: 0.78rem; font-weight: 700;
-  transition: 0.2s ease;
+  background: var(--soft); color: var(--muted);
+  cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  view-transition-name: theme-toggle;
 }
-.theme-toggle:hover { border-color: var(--teal); color: var(--teal); }
-.theme-icon { font-size: 1rem; line-height: 1; }
-.nav-cta { margin-left: 12px; }
+[data-theme="dark"] .theme-toggle { --x: 1; }
+.theme-toggle:hover { border-color: var(--teal); }
+.theme-toggle.dragging { cursor: grabbing; }
+.theme-side { font-size: 1rem; line-height: 1; }
+.theme-knob {
+  position: absolute; left: 3px; top: 2px; width: 32px; height: 32px;
+  transform: translateX(calc(var(--x) * 40px));
+  transition: transform 0.25s ease;
+}
+.theme-toggle.dragging .theme-knob { transition: none; }
+.bucket { display: block; overflow: visible; }
+.bucket-handle { fill: none; stroke: var(--muted); stroke-width: 2; }
+.bucket-body   { fill: var(--teal); }
+/* holds the colour it will pour next */
+.bucket-paint  { fill: #0d0a12; stroke: var(--teal-dk); stroke-width: 1.5; }
+[data-theme="dark"] .bucket-paint { fill: #ffffff; }
+.theme-toggle.pouring .bucket { --tip: -115deg; animation: pour 1.6s ease-in-out; }
+[data-theme="dark"] .theme-toggle.pouring .bucket { --tip: 115deg; }
+/* while pouring, show the colour coming out */
+.theme-toggle.pouring .bucket-paint { fill: #ffffff; }
+[data-theme="dark"] .theme-toggle.pouring .bucket-paint { fill: #0d0a12; }
+@keyframes pour { 18%, 72% { transform: rotate(var(--tip)); } }
+
+/* The new theme is revealed by the clip-path animated in main.js */
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-old(theme-toggle) { display: none; }
+::view-transition-new(theme-toggle) { animation: none; }
 
 /* ============================================================
    HERO
@@ -612,8 +639,8 @@ img { max-width: 100%; }
 }
 
 @media (max-width: 1100px) {
-  .nav-cta, .brand-text { display: none; }
-  .theme-label { display: none; }
+  .brand-text { display: none; }
+  .site-nav a { padding: 7px 9px; }
   .hero-grid { grid-template-columns: 1fr; gap: 60px; text-align: center; }
   .hero-text, .hero-role { margin-inline: auto; }
   .hero-stats, .hero-actions { justify-content: center; }

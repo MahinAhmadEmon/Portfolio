@@ -43,12 +43,17 @@
         <a href="#journey">Journey</a>
         <a href="#contact">Contact</a>
       </nav>
-      <button class="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">
-        <span class="theme-icon" aria-hidden="true">◐</span>
-        <span class="theme-label">Dark mode</span>
+      <button class="theme-toggle" type="button" role="switch" aria-label="Dark mode" aria-checked="false">
+        <span class="theme-side" aria-hidden="true">☀</span>
+        <span class="theme-side" aria-hidden="true">☾</span>
+        <span class="theme-knob" aria-hidden="true">
+          <svg class="bucket" viewBox="0 0 32 32" width="32" height="32">
+            <path class="bucket-handle" d="M5 11C5 -1 27 -1 27 11" />
+            <path class="bucket-body" d="M4 11L7.5 28Q16 32 24.5 28L28 11Z" />
+            <ellipse class="bucket-paint" cx="16" cy="11" rx="12" ry="3.6" />
+          </svg>
+        </span>
       </button>
-      <a class="btn btn-small btn-primary nav-cta" href="assets/cv/Mahin_Ahmad_Emon_CV_Full.pdf" download>Download
-        CV</a>
     </div>
   </header>
 

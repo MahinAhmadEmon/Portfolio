@@ -150,26 +150,97 @@
   requestAnimationFrame(frame);
 })();
 
-/* ── Theme Toggle ── */
+/* ── Theme Toggle: drag or click the bucket to pour the other theme ── */
 (function () {
   var button = document.querySelector('.theme-toggle');
   if (!button) return;
   var root = document.documentElement;
-  var savedTheme = localStorage.getItem('portfolio-theme');
+  var POUR = 1600; // matches the pour animation in style.css
+  var TRAVEL = 40; // px the bucket slides, matches .theme-knob
 
   function update(theme) {
-    var dark = theme === 'dark';
-    root.dataset.theme = dark ? 'dark' : 'light';
-    button.setAttribute('aria-pressed', String(dark));
-    button.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-    button.querySelector('.theme-label').textContent = dark ? 'Light mode' : 'Dark mode';
+    root.dataset.theme = theme;
+    button.setAttribute('aria-checked', String(theme === 'dark'));
   }
 
-  update(savedTheme === 'dark' ? 'dark' : 'light');
-  button.addEventListener('click', function () {
-    var nextTheme = root.dataset.theme === 'dark' ? 'light' : 'dark';
-    localStorage.setItem('portfolio-theme', nextTheme);
-    update(nextTheme);
+  // Clip shape at time t (0-1): a falling stream plus a wavy surface rising from the bottom
+  function paintShape(t, x, top) {
+    var W = window.innerWidth, H = window.innerHeight;
+    var rise = Math.max(0, (t - 0.2) / 0.8);
+    var level = H + 30 - (H + 60) * (1 - Math.cos(Math.PI * rise)) / 2;
+    var wave = 16 * Math.sin(Math.PI * rise);
+    var tip = top + (H + 20 - top) * Math.pow(Math.min(t / 0.25, 1), 2);
+    var tail = top + (H + 20 - top) * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
+    function surface(px) { return level + wave * Math.sin(px / 110 + t * 14); }
+
+    var pts = [[0, H + 100]], poured = false;
+    for (var i = 0; i <= 40; i++) {
+      var px = W * i / 40;
+      if (!poured && px > x) {
+        poured = true;
+        pts.push([x, surface(x)], [x, tip], [x - 6, tip], [x - 6, tail],
+          [x + 6, tail], [x + 6, tip], [x, tip], [x, surface(x)]);
+      }
+      pts.push([px, surface(px)]);
+    }
+    pts.push([W, H + 100]);
+    return 'polygon(' + pts.map(function (p) {
+      return p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px';
+    }).join(',') + ')';
+  }
+
+  function swap(theme) {
+    localStorage.setItem('portfolio-theme', theme);
+    if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      update(theme);
+      return;
+    }
+    var box = button.getBoundingClientRect();
+    var x = theme === 'dark' ? box.right - 7 : box.left + 7;
+    var frames = [];
+    for (var i = 0; i <= 40; i++) frames.push(paintShape(i / 40, x, box.top + box.height / 2));
+
+    var transition = document.startViewTransition(function () {
+      update(theme);
+      button.classList.add('pouring');
+    });
+    transition.ready.then(function () {
+      root.animate({ clipPath: frames }, { duration: POUR, fill: 'both', pseudoElement: '::view-transition-new(root)' });
+    }).catch(function () {}); // skipped (e.g. hidden tab): the theme still changes
+    transition.finished.finally(function () { button.classList.remove('pouring'); });
+  }
+
+  function current() { return root.dataset.theme === 'dark' ? 1 : 0; }
+
+  update(localStorage.getItem('portfolio-theme') === 'dark' ? 'dark' : 'light');
+
+  var startX = null, moved = false, pos = 0;
+  button.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    startX = e.clientX; moved = false; pos = current();
+    button.setPointerCapture(e.pointerId);
+  });
+  button.addEventListener('pointermove', function (e) {
+    if (startX === null) return;
+    var dx = e.clientX - startX;
+    if (!moved && Math.abs(dx) < 4) return;
+    moved = true;
+    button.classList.add('dragging');
+    pos = Math.max(0, Math.min(1, current() + dx / TRAVEL));
+    button.style.setProperty('--x', pos);
+  });
+  button.addEventListener('lostpointercapture', function () {
+    startX = null;
+    button.classList.remove('dragging');
+    button.style.removeProperty('--x');
+  });
+  button.addEventListener('pointerup', function () {
+    if (moved && Math.round(pos) !== current()) swap(pos > 0.5 ? 'dark' : 'light');
+  });
+  button.addEventListener('click', function (e) {
+    // a drag also ends in a click; keyboard clicks have detail 0
+    if (moved && e.detail) return;
+    swap(current() ? 'light' : 'dark');
   });
 })();
 
