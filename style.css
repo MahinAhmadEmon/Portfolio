@@ -394,7 +394,7 @@ img { max-width: 100%; }
   padding: 5px 11px; border-radius: 8px;
   border: 1px solid var(--line);
   background: var(--soft);
-  color: #c0d4ea; font-size: 0.77rem; font-weight: 600;
+  color: var(--text); font-size: 0.77rem; font-weight: 600;
 }
 .project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
 .status-dot  { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8rem; }
@@ -439,7 +439,7 @@ img { max-width: 100%; }
 }
 .about-mini-card:hover { border-color: var(--card-bh); }
 .mini-num { font-size: 0.7rem; font-weight: 900; letter-spacing: 0.13em; display: block; margin-bottom: 6px; }
-.about-mini-card h4 { font-size: 0.98rem; font-weight: 800; margin-bottom: 5px; }
+.about-mini-card :is(h3, h4) { font-size: 0.98rem; font-weight: 800; margin-bottom: 5px; }
 .about-mini-card p  { color: var(--muted); font-size: 0.84rem; }
 
 /* ============================================================
@@ -455,7 +455,7 @@ img { max-width: 100%; }
 .tl-marker {
   position: relative; z-index: 2;
   display: grid; place-items: center; align-content: center;
-  width: 72px; min-height: 72px; margin-left: 12px;
+  width: 72px; min-height: 72px; margin-left: 12px; align-self: start;
   border-radius: 50%;
   background: rgba(14,26,48,0.9);
   border: 2px solid rgba(109,40,217,0.4);
@@ -589,6 +589,8 @@ img { max-width: 100%; }
    RESPONSIVE
    ============================================================ */
 @media (max-width: 1100px) {
+  .nav-cta, .brand-text { display: none; }
+  .theme-label { display: none; }
   .hero-grid { grid-template-columns: 1fr; gap: 60px; text-align: center; }
   .hero-text, .hero-role { margin-inline: auto; }
   .hero-stats, .hero-actions, .hero-socials { justify-content: center; }
@@ -601,8 +603,6 @@ img { max-width: 100%; }
 
 @media (max-width: 768px) {
   .section { padding: 70px 0; }
-  .nav-cta, .brand-text { display: none; }
-  .theme-label { display: none; }
   .nav-toggle { display: block; }
   .site-nav {
     position: fixed; left: 14px; right: 14px; top: 68px;
