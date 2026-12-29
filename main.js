@@ -192,23 +192,34 @@
     button.setAttribute('aria-checked', String(theme === 'dark'));
   }
 
-  // Clip shape at time t (0-1): a falling stream plus a wavy surface rising from the bottom
-  function paintShape(t, x, top) {
+  // Top of the stream, in px from the bucket's centre when tipped 115deg to the right:
+  // out of the mouth at the lower rim, then curving over into the fall
+  var LIP = [[-0.5, 13], [0.5, 5], [3, 1], [6, 1], [8.5, 4], [9.5, 10]];
+
+  // Clip shape at time t (0-1): a falling stream plus a wavy surface rising from the bottom.
+  // x, top: centre of the bucket. dir: 1 pours right, -1 pours left
+  function paintShape(t, x, top, dir) {
     var W = window.innerWidth, H = window.innerHeight;
-    var rise = Math.max(0, (t - 0.2) / 0.8);
+    var rise = Math.max(0, (t - 0.27) / 0.73);
     var level = H + 30 - (H + 60) * (1 - Math.cos(Math.PI * rise)) / 2;
     var wave = 16 * Math.sin(Math.PI * rise);
-    var tip = top + (H + 20 - top) * Math.pow(Math.min(t / 0.25, 1), 2);
-    var tail = top + (H + 20 - top) * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
+    var fall = Math.max(0, Math.min((t - 0.15) / 0.17, 1)); // wait for the bucket to tip
+    var tip = top + 13 + (H + 20 - top) * fall * fall;
+    var tail = (H + 20 - top) * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
     function surface(px) { return level + wave * Math.sin(px / 110 + t * 14); }
+
+    var lip = LIP.map(function (p) { return [x + (fall ? p[0] * dir : 0), top + p[1] + tail]; });
+    if (dir < 0) lip.reverse();
+    var left = lip[0][0], right = lip[lip.length - 1][0];
 
     var pts = [[0, H + 100]], poured = false;
     for (var i = 0; i <= 40; i++) {
       var px = W * i / 40;
       if (!poured && px > x) {
         poured = true;
-        pts.push([x, surface(x)], [x, tip], [x - 6, tip], [x - 6, tail],
-          [x + 6, tail], [x + 6, tip], [x, tip], [x, surface(x)]);
+        pts.push([x, surface(x)], [x, tip], [left, tip]);
+        pts = pts.concat(lip);
+        pts.push([right, tip], [x, tip], [x, surface(x)]);
       }
       pts.push([px, surface(px)]);
     }
@@ -225,9 +236,10 @@
       return;
     }
     var box = button.getBoundingClientRect();
-    var x = theme === 'dark' ? box.right - 7 : box.left + 7;
+    var dark = theme === 'dark';
+    var x = box.left + (dark ? 20 + TRAVEL : 20); // where the bucket's centre ends up
     var frames = [];
-    for (var i = 0; i <= 40; i++) frames.push(paintShape(i / 40, x, box.top + box.height / 2));
+    for (var i = 0; i <= 40; i++) frames.push(paintShape(i / 40, x, box.top + box.height / 2, dark ? 1 : -1));
 
     var transition = document.startViewTransition(function () {
       update(theme);
