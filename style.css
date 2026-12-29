@@ -354,11 +354,51 @@ img { max-width: 100%; }
 /* ============================================================
    SERVICES
    ============================================================ */
-.services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 8px; }
-.services-grid .glass-card { padding: 30px 24px; }
-.card-icon  { font-size: 2rem; margin-bottom: 16px; }
-.services-grid h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 10px; }
+/* Fills the screen; z-index lets the pop-ups overlap the next section */
+#services {
+  min-height: 100vh; min-height: 100svh;
+  display: grid; align-items: center;
+  padding: 90px 0 50px; z-index: 2;
+  scroll-margin-top: -80px; /* cancels html scroll-padding so no previous section shows */
+}
+#services .section-heading { margin-bottom: 32px; }
+#services .section-heading p { max-width: none; }
+.services-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; }
+.services-grid .glass-card {
+  padding: 24px; cursor: default; position: relative;
+  transition: transform 0.3s ease, opacity 0.65s ease, border-color 0.25s, border-radius 0.2s;
+}
+.card-icon  { font-size: 2rem; margin-bottom: 10px; }
+.services-grid h3 { font-size: 1.08rem; font-weight: 800; margin-bottom: 8px; }
 .services-grid p  { color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+.ai-card { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; }
+.services-grid .ai-card { border-color: var(--teal); box-shadow: 0 0 34px var(--teal-glow); }
+.ai-card .card-icon { font-size: 2.6rem; margin: 0; }
+
+/* Pop-up: the box lifts and grows a panel with more detail (focus covers keyboard and tap) */
+.card-more {
+  position: absolute; left: -1px; right: -1px; top: calc(100% - 1px);
+  padding: 4px 24px 22px 42px;
+  background: var(--bg2);
+  border: 1px solid var(--teal); border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius);
+  box-shadow: 0 26px 40px rgba(0, 0, 0, 0.25);
+  color: var(--text); font-size: 0.84rem; line-height: 1.55;
+  opacity: 0; pointer-events: none;
+  clip-path: inset(0 -60px 100%);
+  transition: clip-path 0.3s ease, opacity 0.2s ease;
+}
+.card-more li { margin-top: 7px; }
+.card-more li::marker { color: var(--teal); }
+.services-grid .glass-card:is(:hover, :focus) {
+  transform: translateY(-12px) scale(1.05); z-index: 5; outline: none;
+  background: var(--bg2); border-color: var(--teal);
+  border-bottom-color: transparent; border-radius: var(--radius) var(--radius) 0 0;
+}
+.services-grid .ai-card:is(:hover, :focus) { transform: translateY(-12px) scale(1.02); }
+.services-grid .glass-card:is(:hover, :focus) .card-more {
+  opacity: 1; pointer-events: auto; clip-path: inset(0 -60px -60px);
+}
 
 /* ============================================================
    PROJECTS
@@ -666,6 +706,7 @@ img { max-width: 100%; }
   }
   .site-nav.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
   .site-nav a { padding: 12px 14px; }
+  .services-grid { grid-template-columns: 1fr; }
   .project-card-h { grid-template-columns: 1fr; }
   .project-preview { border-right: 0; border-bottom: 1px solid var(--card-b); }
   .skills-categories { grid-template-columns: 1fr; }

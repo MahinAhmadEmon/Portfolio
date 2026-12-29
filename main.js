@@ -202,19 +202,21 @@
     var W = window.innerWidth, H = window.innerHeight;
     var rise = Math.max(0, (t - 0.27) / 0.73);
     var level = H + 30 - (H + 60) * (1 - Math.cos(Math.PI * rise)) / 2;
-    var wave = 16 * Math.sin(Math.PI * rise);
+    var swell = Math.sin(Math.PI * rise); // waves build up, then settle
     var fall = Math.max(0, Math.min((t - 0.15) / 0.17, 1)); // wait for the bucket to tip
     var tip = top + 13 + (H + 20 - top) * fall * fall;
     var tail = (H + 20 - top) * Math.pow(Math.max(0, (t - 0.7) / 0.3), 2);
-    function surface(px) { return level + wave * Math.sin(px / 110 + t * 14); }
+    function surface(px) { 
+      return level + swell * (34 * Math.sin(px / 95 + t * 16) + 16 * Math.sin(px / 48 - t * 21));
+    }
 
     var lip = LIP.map(function (p) { return [x + (fall ? p[0] * dir : 0), top + p[1] + tail]; });
     if (dir < 0) lip.reverse();
     var left = lip[0][0], right = lip[lip.length - 1][0];
 
     var pts = [[0, H + 100]], poured = false;
-    for (var i = 0; i <= 40; i++) {
-      var px = W * i / 40;
+    for (var i = 0; i <= 100; i++) {
+      var px = W * i / 100;
       if (!poured && px > x) {
         poured = true;
         pts.push([x, surface(x)], [x, tip], [left, tip]);
