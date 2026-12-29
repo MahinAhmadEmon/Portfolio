@@ -419,7 +419,7 @@ img { max-width: 100%; }
 .projects-list { display: flex; flex-direction: column; gap: 26px; }
 
 .project-card-h {
-  display: grid; grid-template-columns: 1.05fr 1fr;
+  display: grid; grid-template-columns: 1fr 1.05fr;
   background: var(--card);
   border: 1px solid var(--card-b);
   border-radius: var(--radius);
@@ -429,7 +429,7 @@ img { max-width: 100%; }
 }
 .project-card-h:hover { border-color: var(--card-bh); transform: translateY(-5px); }
 
-/* Illustration panel, tinted with each project's colour (--c) */
+/* Illustration panel, tinted with each research card's colour (--c) */
 .project-preview {
   position: relative; overflow: hidden; min-height: 370px;
   background: linear-gradient(135deg, color-mix(in srgb, var(--c) 26%, var(--bg2)), var(--bg2));
@@ -438,21 +438,16 @@ img { max-width: 100%; }
 .art { position: absolute; inset: 0; width: 100%; height: 100%; transition: transform 0.5s ease; }
 .art text { font: 600 11px 'Plus Jakarta Sans', sans-serif; fill: var(--text); }
 .art .m  { fill: var(--muted); }
-.art .on { fill: var(--bg); font-size: 9.5px; font-weight: 700; }
-.art .p  { fill: color-mix(in srgb, var(--bg) 88%, transparent); stroke: var(--card-b); }
 .art .q  { fill: var(--bg); stroke: color-mix(in srgb, var(--c) 45%, transparent); }
 .art .c  { fill: var(--c); }
-.art .c2 { fill: color-mix(in srgb, var(--c) 16%, var(--bg)); }
 .art .c3 { fill: color-mix(in srgb, var(--c) 45%, var(--bg)); }
 .art .s  { fill: color-mix(in srgb, var(--text) 18%, var(--bg)); }
 .art .t  { fill: color-mix(in srgb, var(--text) 75%, var(--c)); }
-.art .k  { fill: var(--bg); }
-.art :is(.ln, .ln2, .lc, .lt, .ls) { fill: none; stroke: var(--line); }
+.art :is(.ln2, .lc, .lt) { fill: none; }
 .art .ln2 { stroke: color-mix(in srgb, var(--c) 50%, var(--bg)); stroke-width: 1.5; }
 .art .lc { stroke: var(--c); }
 .art .lt { stroke: color-mix(in srgb, var(--text) 75%, var(--c)); }
 .art .dash { stroke-width: 2.5; stroke-dasharray: 7 6; stroke-linecap: round; }
-.art .grow { transform-box: fill-box; transform-origin: bottom; }
 
 /* More detail on hover, keyboard focus, or tap */
 .art-info {
@@ -468,14 +463,17 @@ img { max-width: 100%; }
 .project-card-h:is(:hover, :focus-within) .art-info { transform: none; }
 .project-card-h:is(:hover, :focus-within) .art { transform: translateY(-9%) scale(1.04); }
 .project-card-h:is(:hover, :focus-within) .dash { animation: art-flow 0.7s linear infinite; }
-.project-card-h:is(:hover, :focus-within) .bob  { animation: art-bob 1.6s ease-in-out infinite; }
-.project-card-h:is(:hover, :focus-within) .grow { animation: art-grow 0.7s ease; }
 @keyframes art-flow { to { stroke-dashoffset: -13; } }
-@keyframes art-bob  { 50% { transform: translateY(-6px); } }
-@keyframes art-grow { from { transform: scaleY(0); } }
 
 .research-card { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
 .research-card .project-preview { min-height: 340px; border-right: 0; border-bottom: 1px solid var(--card-b); }
+
+.project-details { padding: 34px; background: var(--soft); border-left: 1px solid var(--card-b); }
+.project-details h4 { color: var(--teal); font-size: 0.76rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.12em; }
+.project-details ul { padding-left: 18px; margin: 8px 0 20px; font-size: 0.9rem; line-height: 1.55; }
+.project-details ul:last-child { margin-bottom: 0; }
+.project-details li { margin-top: 7px; }
+.project-details li::marker { color: var(--teal); }
 
 /* Project meta */
 .project-meta { padding: 34px; display: flex; flex-direction: column; gap: 13px; }
@@ -496,7 +494,7 @@ img { max-width: 100%; }
   background: var(--soft);
   color: var(--text); font-size: 0.77rem; font-weight: 600;
 }
-.project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 4px; }
+.project-footer { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 8px; }
 .status-dot  { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 0.8rem; }
 .green-dot   { width: 7px; height: 7px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 7px #4ade80; }
 
@@ -800,7 +798,7 @@ img { max-width: 100%; }
   .site-nav.open { opacity: 1; pointer-events: auto; transform: translateY(0); }
   .site-nav a { padding: 12px 14px; }
   .project-card-h { grid-template-columns: 1fr; }
-  .project-preview { min-height: 300px; }
+  .project-details { padding: 26px; border-left: 0; border-top: 1px solid var(--card-b); }
   .art { height: auto; margin-block: auto; aspect-ratio: 480 / 310; }
   /* one page at a time: the book is twice as wide as the screen and main.js pans it */
   .book-view { overflow-x: clip; }
