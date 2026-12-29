@@ -89,6 +89,67 @@
   draw();
 })();
 
+/* ── Saturn Ring: skill badges orbit the photo, drag to spin or tilt ── */
+(function () {
+  var wrap = document.querySelector('.avatar-wrap');
+  if (!wrap) return;
+  var badges = Array.from(wrap.querySelectorAll('.skill-badge'));
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var TILT = -12 * Math.PI / 180; // matches rotate() on .avatar-ring
+  var IDLE = -0.35;               // radians per second
+  var angle = 0.5, speed = IDLE, pitch = 0.32;
+  var drag = null, last = performance.now();
+
+  function depth(i) { return Math.sin(angle + i * 2 * Math.PI / badges.length); }
+
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    if (!drag) {
+      // after a throw, ease back to the idle spin
+      speed += ((still.matches ? 0 : IDLE) - speed) * Math.min(dt * 1.5, 1);
+      angle += speed * dt;
+    }
+    var rx = wrap.clientWidth / 2;
+    badges.forEach(function (b, i) {
+      var d = depth(i);
+      var x = Math.cos(angle + i * 2 * Math.PI / badges.length) * rx, y = d * rx * pitch;
+      b.style.transform = 'translate(-50%, -50%) translate(' +
+        (x * Math.cos(TILT) - y * Math.sin(TILT)) + 'px,' +
+        (x * Math.sin(TILT) + y * Math.cos(TILT)) + 'px) scale(' + (0.9 + d * 0.15) + ')';
+      b.style.zIndex = d < 0 ? 0 : 3;
+      b.style.opacity = 0.8 + d * 0.2;
+    });
+    requestAnimationFrame(frame);
+  }
+
+  wrap.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    var i = badges.indexOf(e.target);
+    // badges on the far side travel the opposite way
+    drag = { x: e.clientX, y: e.clientY, t: e.timeStamp, dir: i >= 0 && depth(i) < 0 ? 1 : -1 };
+    speed = 0;
+    wrap.setPointerCapture(e.pointerId);
+    wrap.classList.add('dragging');
+  });
+  wrap.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    var turn = drag.dir * (e.clientX - drag.x) / (wrap.clientWidth / 2);
+    angle += turn;
+    pitch = Math.max(0.12, Math.min(0.7, pitch + (e.clientY - drag.y) / wrap.clientWidth));
+    wrap.style.setProperty('--pitch', pitch);
+    speed = Math.max(-8, Math.min(8, turn * 1000 / Math.max(e.timeStamp - drag.t, 8)));
+    drag.x = e.clientX; drag.y = e.clientY; drag.t = e.timeStamp;
+  });
+  wrap.addEventListener('lostpointercapture', function (e) {
+    if (drag && e.timeStamp - drag.t > 100) speed = 0; // held still before release
+    drag = null;
+    wrap.classList.remove('dragging');
+  });
+
+  requestAnimationFrame(frame);
+})();
+
 /* ── Theme Toggle ── */
 (function () {
   var button = document.querySelector('.theme-toggle');
