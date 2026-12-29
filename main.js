@@ -10,7 +10,7 @@
   var W, H, particles = [];
   var mouse = { x: null, y: null };
   var COUNT = 75, DIST = 130, MOUSE_DIST = 220, BURST_DIST = 260;
-  var TEAL = '56,191,174';
+  var ink;
 
   function resize() {
     W = canvas.width  = window.innerWidth;
@@ -57,13 +57,14 @@
 
   function draw() {
     ctx.clearRect(0, 0, W, H);
+    ink = document.documentElement.dataset.theme === 'dark' ? '255,211,172' : '125,54,112';
     var len = particles.length;
     for (var i = 0; i < len; i++) {
       var p = particles[i];
       p.update();
       ctx.beginPath();
       ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-      ctx.fillStyle = 'rgba(' + TEAL + ',0.4)';
+      ctx.fillStyle = 'rgba(' + ink + ',0.4)';
       ctx.fill();
 
       for (var j = i + 1; j < len; j++) {
@@ -74,7 +75,7 @@
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(q.x, q.y);
-          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - d / DIST) * 0.13) + ')';
+          ctx.strokeStyle = 'rgba(' + ink + ',' + ((1 - d / DIST) * 0.13) + ')';
           ctx.lineWidth = 0.7;
           ctx.stroke();
         }
@@ -87,7 +88,7 @@
           ctx.beginPath();
           ctx.moveTo(p.x, p.y);
           ctx.lineTo(mouse.x, mouse.y);
-          ctx.strokeStyle = 'rgba(' + TEAL + ',' + ((1 - md / MOUSE_DIST) * 0.8) + ')';
+          ctx.strokeStyle = 'rgba(' + ink + ',' + ((1 - md / MOUSE_DIST) * 0.8) + ')';
           ctx.lineWidth = 0.9;
           ctx.stroke();
         }
@@ -177,6 +178,219 @@
   });
 
   requestAnimationFrame(frame);
+})();
+
+/* ── What I Build: boxes glide right, fade out at the edge and return from the left ── */
+(function () {
+  var grid = document.querySelector('.services-grid');
+  if (!grid || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return; // stays a plain grid
+  var cards = Array.from(grid.children);
+  var GAP = 22, SPEED = 55; // px per second
+  var offset = 0, speed = SPEED, last = performance.now(), step, track, view, left;
+  grid.classList.add('looping');
+
+  function measure() {
+    var w = cards[0].offsetWidth;
+    step = w + GAP;
+    track = step * cards.length;
+    // one box is always out of sight, so none has to be in two places at once
+    view = Math.min(document.documentElement.clientWidth, track - step);
+    left = (document.documentElement.clientWidth - view) / 2;
+  }
+  function wrap(x) { return ((x % track) + track) % track; }
+
+  function frame(now) {
+    var dt = Math.min((now - last) / 1000, 0.05);
+    last = now;
+    var paused = grid.querySelector('.glass-card:is(:hover, :focus-visible)');
+    speed += ((paused ? 0 : SPEED) - speed) * Math.min(dt * 8, 1);
+    offset = wrap(offset + speed * dt);
+    cards.forEach(function (card, i) {
+      var x = wrap(i * step + step + offset) - step;
+      var w = step - GAP;
+      var shown = Math.min(x + w, view - x, w) / w; // share of the box inside the view
+      card.style.translate = (left + x) + 'px';
+      card.style.opacity = Math.max(0, shown);
+    });
+    requestAnimationFrame(frame);
+  }
+
+  // keyboard users may focus a box that is out of sight: bring it to the middle
+  cards.forEach(function (card, i) {
+    card.addEventListener('focus', function () {
+      if (card.matches(':focus-visible')) offset = wrap((view - step + GAP) / 2 - i * step);
+    });
+  });
+  window.addEventListener('resize', measure);
+  measure();
+  requestAnimationFrame(frame);
+})();
+
+/* ── Skills Book: click, drag, swipe or arrow keys to turn pages ── */
+(function () {
+  var book = document.querySelector('.book');
+  if (!book) return;
+  var leaves = Array.from(book.querySelectorAll('.leaf'));
+  var prev = document.querySelector('.book-prev'), next = document.querySelector('.book-next');
+  var label = document.querySelector('.book-label');
+  var names = [].concat.apply([], leaves.map(function (l) { return Array.from(l.children); }))
+    .concat(book.querySelector('.page-base')).map(function (p) { return p.dataset.name; });
+  var LAST = names.length - 1;                              // page 0 is the cover
+  var single = window.matchMedia('(max-width: 768px)');     // phones show one page at a time
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var page = 0, touched = false, running = false, drag = null;
+  var turns = leaves.map(function () { return { p: 0, from: 0, to: 0, start: 0 }; });
+
+  function flipped() { return Math.ceil(page / 2); }        // leaves lying on the left
+
+  function paint() {
+    leaves.forEach(function (leaf, i) {
+      var p = turns[i].p;
+      leaf.style.setProperty('--p', p);
+      leaf.style.setProperty('--shade', Math.sin(Math.PI * p) * 0.8);
+      leaf.style.setProperty('--z', p < 0.5 ? leaves.length - i : i + 1);
+    });
+  }
+  function frame(now) {
+    var busy = false;
+    turns.forEach(function (t) {
+      if (t.p === t.to) return;
+      var k = still.matches ? 1 : Math.max(0, Math.min((now - t.start) / 900, 1));
+      t.p = k === 1 ? t.to : t.from + (t.to - t.from) * (1 - Math.cos(Math.PI * k)) / 2;
+      busy = busy || k < 1;
+    });
+    paint();
+    running = busy;
+    if (busy) requestAnimationFrame(frame);
+  }
+
+  function show(n) {
+    n = Math.max(0, Math.min(LAST, n));
+    if (!single.matches && n && n % 2 === 0) n -= 1;         // a spread is named by its left page
+    page = n;
+    var f = flipped(), now = performance.now();
+    turns.forEach(function (t, i) {
+      var to = i < f ? 1 : 0;
+      if (t.to !== to || t.p !== to) { t.from = t.p; t.to = to; t.start = now; }
+    });
+    // desktop: centre the closed book. phone: slide to the page being read
+    book.style.transform = single.matches ? 'translateX(' + (n % 2 ? 0 : -50) + '%)' : n ? '' : 'translateX(-25%)';
+    label.textContent = !n ? 'Cover' : single.matches ? names[n] : names[n] + ' · ' + names[n + 1];
+    prev.disabled = n === 0;
+    next.disabled = n >= (single.matches ? LAST : LAST - 1);
+    if (!running) { running = true; requestAnimationFrame(frame); }
+  }
+  function turn(dir) {
+    touched = true;
+    show(single.matches || !page ? page + dir : page + dir * 2);
+  }
+
+  prev.addEventListener('click', function () { turn(-1); });
+  next.addEventListener('click', function () { turn(1); });
+  book.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowRight') turn(1);
+    if (e.key === 'ArrowLeft') turn(-1);
+  });
+
+  book.addEventListener('pointerdown', function (e) {
+    if (e.button !== 0) return;
+    drag = { x: e.clientX, dx: 0, leaf: null };
+    book.setPointerCapture(e.pointerId);
+  });
+  book.addEventListener('pointermove', function (e) {
+    if (!drag) return;
+    drag.dx = e.clientX - drag.x;
+    if (single.matches || Math.abs(drag.dx) < 6) return;
+    var i = drag.dx < 0 ? flipped() : flipped() - 1;
+    if (drag.leaf !== null && drag.leaf !== i) turns[drag.leaf].p = turns[drag.leaf].to;
+    drag.leaf = turns[i] ? i : null;
+    if (drag.leaf === null) return paint();
+    var part = Math.min(Math.abs(drag.dx) / (book.offsetWidth * 0.7), 1);
+    turns[i].to = turns[i].p = drag.dx < 0 ? part : 1 - part; // the page follows the pointer
+    paint();
+  });
+  book.addEventListener('pointerup', function (e) {
+    if (!drag) return;
+    var dx = drag.dx, box = book.getBoundingClientRect();
+    drag = null;
+    if (Math.abs(dx) < 6) {
+      var middle = single.matches ? window.innerWidth / 2 : box.left + box.width / 2;
+      turn(!page || e.clientX > middle ? 1 : -1);
+    } else if (Math.abs(dx) > (single.matches ? 40 : box.width * 0.12)) turn(dx < 0 ? 1 : -1);
+    else show(page);
+  });
+  book.addEventListener('pointercancel', function () { drag = null; show(page); });
+  single.addEventListener('change', function () { show(page); });
+  show(0);
+
+  // open the cover once the reader gets here
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function (entries) {
+      if (!entries[0].isIntersecting) return;
+      io.disconnect();
+      setTimeout(function () { if (!touched && !drag) show(1); }, 700);
+    }, { threshold: 0.6 });
+    io.observe(book.parentNode);
+  } else show(1);
+})();
+
+/* ── Journey: a rocket flies the route between planets as you scroll ── */
+(function () {
+  var voyage = document.querySelector('.voyage');
+  if (!voyage) return;
+  var stops = Array.from(voyage.querySelectorAll('.stop'));
+  var dim = voyage.querySelector('.route-dim'), lit = voyage.querySelector('.route-lit');
+  var rocket = voyage.querySelector('.rocket');
+  var still = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var ys = [], total = 0, at = 0, running = false;
+
+  function draw() {
+    var box = voyage.getBoundingClientRect();
+    var pts = stops.map(function (s) {
+      var p = s.querySelector('.planet').getBoundingClientRect();
+      return [p.left + p.width / 2 - box.left, p.top + p.height / 2 - box.top];
+    });
+    ys = pts.map(function (p) { return p[1]; });
+    var d = 'M' + pts[0];
+    for (var i = 1; i < pts.length; i++) {
+      var a = pts[i - 1], b = pts[i], mid = (a[1] + b[1]) / 2;
+      var bow = Math.abs(a[0] - b[0]) < 20 ? (i % 2 ? 22 : -22) : 0; // keep a curve where planets line up (phones)
+      d += 'C' + [a[0] + bow, mid, b[0] + bow, mid, b[0], b[1]];
+    }
+    dim.setAttribute('d', d);
+    lit.setAttribute('d', d);
+    total = lit.getTotalLength();
+    lit.style.strokeDasharray = total;
+    fly();
+  }
+
+  // distance along the route at height y (the route only ever goes down)
+  function lengthAt(y) {
+    var lo = 0, hi = total;
+    for (var i = 0; i < 14; i++) {
+      var mid = (lo + hi) / 2;
+      if (lit.getPointAtLength(mid).y < y) lo = mid; else hi = mid;
+    }
+    return lo;
+  }
+
+  function frame() {
+    var goal = lengthAt(window.innerHeight * 0.55 - voyage.getBoundingClientRect().top);
+    at += (goal - at) * (still.matches ? 1 : 0.09);
+    if (Math.abs(goal - at) < 0.5) at = goal;
+    var p = lit.getPointAtLength(at), q = lit.getPointAtLength(Math.min(at + 2, total)), o = lit.getPointAtLength(Math.max(at - 2, 0));
+    rocket.setAttribute('transform', 'translate(' + p.x + ' ' + p.y + ') rotate(' + Math.atan2(q.y - o.y, q.x - o.x) * 180 / Math.PI + ')');
+    lit.style.strokeDashoffset = total - at;
+    stops.forEach(function (s, i) { s.classList.toggle('reached', p.y >= ys[i] - 30); });
+    running = at !== goal;
+    if (running) requestAnimationFrame(frame);
+  }
+  function fly() { if (!running) { running = true; requestAnimationFrame(frame); } }
+
+  window.addEventListener('scroll', fly, { passive: true });
+  if ('ResizeObserver' in window) new ResizeObserver(draw).observe(voyage);
+  else window.addEventListener('resize', draw);
+  draw();
 })();
 
 /* ── Theme Toggle: drag or click the bucket to pour the other theme ── */
