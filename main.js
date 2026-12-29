@@ -462,7 +462,6 @@
   }
 
   function swap(theme) {
-    localStorage.setItem('portfolio-theme', theme);
     if (!document.startViewTransition || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       update(theme);
       return;
@@ -485,7 +484,7 @@
 
   function current() { return root.dataset.theme === 'dark' ? 1 : 0; }
 
-  update(localStorage.getItem('portfolio-theme') === 'dark' ? 'dark' : 'light');
+  update('light'); // every visit starts light, the bucket is there to be found
 
   var startX = null, moved = false, pos = 0;
   button.addEventListener('pointerdown', function (e) {
